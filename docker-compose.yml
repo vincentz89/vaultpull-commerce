@@ -1,0 +1,41 @@
+services:
+  # Primary transactional database for orders, payments, tracking, and outbox events
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: vaultpull
+      POSTGRES_PASSWORD: vaultpull_dev_password
+      POSTGRES_DB: vaultpull_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U vaultpull -d vaultpull_db"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  # Cache and future background worker broker for high-traffic drops
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+
+  # FastAPI transactional backend and webhook orchestrator
+  api:
+    build: ./apps/api
+    env_file:
+      - ./apps/api/.env
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    volumes:
+      - ./apps/api:/app
+
+volumes:
+  pg_data: null

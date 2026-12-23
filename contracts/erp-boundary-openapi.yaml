@@ -1,0 +1,109 @@
+openapi: 3.1.0
+info:
+  title: ERP Integration Boundary Contract
+  version: 1.0.0
+  description: Minimal decoupled interface between the ERP source of truth and the FastAPI commerce layer.
+
+paths:
+  # 1. Incremental catalog, variant, ribbon, and B2B pricelist sync
+  /erp/catalog:
+    get:
+      summary: Fetch updated product templates and child variants
+      parameters:
+        - name: updated_since
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date-time
+      responses:
+        "200":
+          description: Grouped catalog records with resolved effective ribbons and UoM pack sizes
+
+  # 2. Real-time stock check right before checkout confirmation
+  /erp/inventory/check:
+    post:
+      summary: Verify live free_qty across requested SKUs
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                items:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      erp_product_id: { type: integer }
+                      requested_qty: { type: integer, minimum: 1 }
+      responses:
+        "200":
+          description: Per-SKU availability status and remaining free_qty
+
+  # 3. Idempotent confirmed order push (triggers downstream marketplace stock sync in ERP)
+  /erp/orders:
+    post:
+      summary: Push a confirmed/paid storefront order into the ERP
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [order_no, customer, items, grand_total_php]
+              properties:
+                order_no: { type: string }
+                customer:
+                  type: object
+                  properties:
+                    email: { type: string, format: email }
+                    phone: { type: string }
+                    full_name: { type: string }
+                    pricelist_id: { type: integer }
+                vatable_sales_php: { type: number }
+                vat_amount_php: { type: number }
+                grand_total_php: { type: number }
+                payment_ref: { type: string }
+                items:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      erp_product_id: { type: integer }
+                      qty: { type: integer, minimum: 1 }
+                      unit_price_php: { type: number }
+      responses:
+        "201":
+          description: ERP Sales Order created and external ID returned
+
+  # 4. Outbound webhook emitted by ERP to FastAPI when warehouse packs or stock changes
+  /erp/webhooks/spec:
+    post:
+      summary: Reference schema for ERP-to-FastAPI webhooks (stock.changed, order.packed, order.cancelled)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [event_type, occurred_at, data]
+              properties:
+                event_type:
+                  type: string
+                  enum: [stock.changed, order.packed, order.cancelled]
+                occurred_at:
+                  type: string
+                  format: date-time
+                data:
+                  type: object
+      responses:
+        "200":
+          description: Webhook acknowledged
