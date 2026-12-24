@@ -76,7 +76,8 @@ app = FastAPI(
 # Enable CORS so the Next.js PWA running on localhost:3000 or 3001 can call FastAPI directly
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:3000", "http://localhost:3001"],
+    allow_origins=["http://localhost:3000", "http://localhost:3001", "https://vaultpull-ph.vercel.app"],
+    allow_origin_regex=r"https://.*\.vercel\.app",
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
