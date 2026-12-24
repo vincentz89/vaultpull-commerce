@@ -2,6 +2,13 @@
 
 A mobile-first Philippine collectibles PWA and decoupled transactional backend demonstrating how to modernize monolithic ERP storefronts without modifying ERP internals.
 
+## Live Demo
+
+* **Storefront PWA (Vercel):** [https://vaultpull-ph.vercel.app](https://vaultpull-ph.vercel.app)
+* **REST API & Swagger Docs (Render):** [https://vaultpull-api.onrender.com/docs](https://vaultpull-api.onrender.com/docs)
+
+> **Note:** The backend runs on Render's free tier and spins down after 15 minutes of inactivity. The first request may take ~30–50 seconds for a cold start; subsequent requests are fast.
+
 ## Architecture Overview
 
 ```text
@@ -17,4 +24,4 @@ FastAPI + FastMCP (Python 3.12)
   └── FastMCP Tools (search_catalog, get_order_status, get_tracking_timeline)
         │
         ▼
-PostgreSQL 16 + Redis 7
+PostgreSQL 16 (Neon) + Redis 7
